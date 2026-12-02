@@ -1,6 +1,6 @@
 #!/bin/bash
 
-sudo cp 98_BadLuefter.pm /opt/fhem/FHEM/
+sudo cp FHEM/98_BadLuefter.pm /opt/fhem/FHEM/
 sudo chown fhem:dialout /opt/fhem/FHEM/98_BadLuefter.pm
 
 expect << EOF

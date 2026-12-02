@@ -2,6 +2,13 @@
 
 FILES=98*.pm
 
+cd FHEM
+
+if [ ! $? -eq 0 ]; then
+    echo "FAILED to change to FHEM dir"
+    exit 1
+fi
+
 for f in $FILES 
 do
     echo "File=$f"
