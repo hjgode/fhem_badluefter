@@ -95,12 +95,6 @@ sub getInterval($){
     if(defined ($intVal)){
         return $intVal;
     }else{
-##        my $intVal = $hash->{Interval};
-##        #get internal interval
-##        if (! $intVal ) {
-##            $hash->{Interval}=60;
-##            $intVal=$hash->{Interval};
-##        }
         return 60;
     }
     return 60; #default
@@ -112,8 +106,6 @@ sub setInterval($$){
     $attr{$name}{Interval}=$value;
     Log3 $name, 4, "setInterval: Interval ist $value";
     $globalInterval=$value;
-    #update internal Interval
-##    $hash->{Interval}=$value;
 }
 
 sub setOn_time($$){
@@ -122,8 +114,6 @@ sub setOn_time($$){
     $attr{$name}{on_time}=$value;
     Log3 $name, 4, "setOn_time: on_time ist $value";
     $globalOn_time=$value;
-    #update internal Interval
-##    $hash->{Interval}=$value;
 }
 
 sub BadLuefter_Initialize {
@@ -141,12 +131,11 @@ sub BadLuefter_Initialize {
     $hash->{AttrList} = "Interval on_time verbose " . $readingFnAttributes;
         
     my $inter = 60; # 60 sekunden
-##    $hash->{Interval} = $inter; # für die instanz speichern
     $hash->{ValueList}=join(", ", @ValueList);
     $globalInterval=60;
 }
 
-# we need an input evice to read the humidity from or a notify
+# we need an input device to read the humidity from or a notify
 # define badluefter BadLuefter HM_633ADB_Climate humidity schalterbadfeuchte2
 sub BadLuefter_Define {
     my ($hash, $def) = @_;
@@ -156,18 +145,11 @@ sub BadLuefter_Define {
         return "too few parameters: define <name> BadLuefter <Humidity_Device> <Humidity_Name> <Switch_Device>";
     }
     my $name=$defs{$hash}->{NAME};
-#    Log3 $name, 4, "attr HumidityDevice set to $param[2]";
-    #$attr{$name}->{HumidityDevice} = $param[2];
-#    fhem ("attr $name HumidityDevice $param[2]");
-    
     #internals
     $hash->{HumidityDevice}  = $param[2];
     $hash->{HumidityReading}  = $param[3];
     $hash->{SwitchDevice} = $param[4];
 
-##    if (! $hash->{Interval} ) {
-##        $hash->{Interval}=60;
-##    }
     setInterval($hash, 60);  
     return ;
 }
@@ -195,17 +177,6 @@ sub BadLuefter_GetUpdate($) {
     readingsBulkUpdate($hash, "ValueList", join(", ", @ValueList), 1);
     readingsBulkUpdate($hash, "state", $onStatus, 1);
     readingsEndUpdate($hash, 1);
-=pod    
-    #update trend
-    readingsSingleUpdate($hash, "trend", $trend, 1);
-    #update Reading
-    my $rv = readingsSingleUpdate($hash, "ValueList", join(", ", @ValueList), 1);
-    #update Reading
-    $rv = readingsSingleUpdate($hash, "state", $onStatus, 1);
-    #update STATE
-    $hash->{STATE}=$onStatus;
-    Log3 $name, 4, "BadLuefter_GetUpdate: onStatus $onStatus ...";
-=cut
     
     if($trend >0){
         #set-on-for-timer...
@@ -215,16 +186,14 @@ sub BadLuefter_GetUpdate($) {
         if($onTest eq "off"){
             
             Log3 $name, 4, "BadLuefter_GetUpdate: switch on-for-tmer $switchDev ...##########";
-            my $res = fhem("set $switchDev on-for-timer $globalOn_time"); # 5 minuten
-            Log3 $name,4 ,"fhem set on-for-timer result=$res #########";
+            fhem("set $switchDev on-for-timer $globalOn_time"); # 5 minuten
+            Log3 $name,4 ,"fhem set on-for-timer done.";
             
             #TODO: update state
             Log3 $name, 4, "BadLuefter_GetUpdate: set state to on...";
             readingsSingleUpdate($hash, "state", "on", 1);
-##            fhem("setreading $name state on");
             
-            #set internal STATE
-##            $hash->{STATE} = "on";
+            #set state
             readingsSingleUpdate($hash, "state", "on", 1);
             
             @ValueList=(); #reset value list
@@ -236,11 +205,8 @@ sub BadLuefter_GetUpdate($) {
     }else{
         Log3 $name, 4, "GetUpdate trend<=0";
     }
-	#...
-	
 	# neuen Timer starten in einem konfigurierten Interval.
     RemoveInternalTimer( $hash );
-##    InternalTimer( gettimeofday() + $hash->{Interval}, "BadLuefter_GetUpdate", $hash );
     InternalTimer( gettimeofday() + getInterval($hash), "BadLuefter_GetUpdate", $hash );
 }
 
@@ -253,32 +219,6 @@ sub BadLuefter_Undef {
 
 sub BadLuefter_Get {
     my ($hash, @param) = @_;
-=pod
-    "HumidityDevice"    => "",
-    "HumidityReading"    => "",
-    "SwitchDevice"  => "",
-    "Interval"  => 60,
-    "ValList" => ""
-{Dumper $defs{badluefter} }
-$VAR1 = {
-          'STATE' => '???',
-          'SwitchDevice' => 'schalterbadfeuchte2',
-          'DEF' => 'HM_633ADB_Climate humidity schalterbadfeuchte2',
-          'Interval' => 60,
-          'TYPE' => 'BadLuefter',
-          'NR' => 107,
-          'NTFY_ORDER' => '50-badluefter',
-          'FUUID' => '6b042703-f33f-77f3-e3ec-892a0623886ea94b',
-          'HumidityDevice' => 'HM_633ADB_Climate',
-          'NAME' => 'badluefter',
-          'HumidityReading' => 'humidity'
-        };
-        
-for attributes use: 
-AttrVal(<devicename>,<attribute>,<defaultvalue>)
-Returns the attribute of a device 
-
-=cut    
     return '"get BadLuefter" needs at least one argument' if (int(@param) < 2);
     
     my $name = shift @param;
@@ -318,11 +258,8 @@ sub BadLuefter_Set($@)
     if($cmd eq "Interval")
     {
         if($args[0] eq $args[0]+0){
-##            $hash->{Interval}=$args[0];
-##            fhem ("attr $name Interval $args[0]");
             setInterval($hash, $args[0]);
             RemoveInternalTimer( $hash );
-##            InternalTimer( gettimeofday() + $hash->{Interval}, "BadLuefter_GetUpdate", $hash );
             InternalTimer( gettimeofday() + getInterval($hash), "BadLuefter_GetUpdate", $hash );
         }else{
             return "Invalid value $args[0] for $cmd, choose a valid number of seconds.";
@@ -381,7 +318,6 @@ sub BadLuefter_Attr ($$$$) {
         if( index("Interval on_time verbose" . $readingFnAttributes, $attr_name) ){
             if($attr_name eq "Interval"){
                 if($attr_value eq $attr_value+0){ #is number?
-##                   $hash->{Interval}=$attr_value;
                    setInterval($hash, $attr_value);    
                 }else{
                     my $err = "Invalid argument $attr_value to $attr_name. Must be a number (seconds).";
@@ -391,7 +327,6 @@ sub BadLuefter_Attr ($$$$) {
             }
             elsif($attr_name eq "on_time"){
                 if($attr_value eq $attr_value+0){ #is number?
-##                   $hash->{Interval}=$attr_value;
                    setOn_time($hash, $attr_value);    
                 }else{
                     my $err = "Invalid argument $attr_value to $attr_name. Must be a number (seconds).";
@@ -401,7 +336,6 @@ sub BadLuefter_Attr ($$$$) {
             }
             else {
                 return; # default attributes?
-                #return "BadLuefter_Attr: Unknown attr $attr_name";
             }
         }
         else{
@@ -421,7 +355,10 @@ sub BadLuefter_Notify($$)
   my $devName = $dev_hash->{NAME}; # Device that created the events
 
   my $events = deviceEvents($dev_hash,1);
+
   return if( !$events );
+
+  Log3 $ownName,4 , "BadLuefter_Notify from $devName, events=$events";
 
   foreach my $event (@{$events}) {
     $event = "" if(!defined($event));
@@ -435,7 +372,6 @@ sub BadLuefter_Notify($$)
 
     if( ($devName eq "global") && ($event eq "INITIALIZED") ){
         Log3 $ownName, 4, "BadLuefter_Notify called for global:INITIALIZED";
-##        InternalTimer( gettimeofday() + $own_hash->{Interval}, "BadLuefter_GetUpdate", $own_hash );
         InternalTimer( gettimeofday() + getInterval($own_hash) , "BadLuefter_GetUpdate", $own_hash );
     }
   }
@@ -470,6 +406,10 @@ foreach $element (@values) {
 }
 #get element by index
 my $element = $values[0];
+
+for attributes use: 
+AttrVal(<devicename>,<attribute>,<defaultvalue>)
+Returns the attribute of a device 
 
 =begin html
 
@@ -511,6 +451,7 @@ Unterstütze Set Befehle
 <li>on_time  Zeitdauer, die der Lüfter eingeschaltet werden soll. Default=300 Sekunden = 5 Minuten</li>
 <li>verbose  Verbose Level für Logging</li>
 </ul>
+<p>
 
 =end html
 

@@ -1,0 +1,1 @@
+UPD 13946 2026-12-02_08:16:18 FHEM/98_BadLuefter.pm
