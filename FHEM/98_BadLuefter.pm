@@ -30,12 +30,12 @@ my @ValueList = (); #global #empty list of values
 my $globalInterval=60;
 my $globalOn_time=300;
 
-sub doLog($){
+sub doLogBadLuefter($){
     my $msg=shift;
     Log3 "BadLuefter", 4, $msg;
 }
 
-sub getTrend{
+sub getTrendBadLuefter{
     my @aref=@{$_[0]};
     #-- output and average
     my $average = 0;
@@ -75,7 +75,7 @@ sub addToList($){
     if($cnt > 8){
         my $oldest=shift(@ValueList); #remove oldest value if cnt>8
         push(@ValueList, $v); # put newest on top of list
-        $trend=getTrend(\@ValueList);
+        $trend=getTrendBadLuefter(\@ValueList);
     }else{
         push(@ValueList, $v); # put newest on top of list
     }
@@ -125,7 +125,6 @@ sub BadLuefter_Initialize {
     $hash->{GetFn}      = \&BadLuefter_Get;
     $hash->{AttrFn}     = \&BadLuefter_Attr;
     $hash->{ReadFn}     = \&BadLuefter_Read;
-    $hash->{NotifyFn}     = \&BadLuefter_Notify;
     $hash->{GetUpdateFn}     = \&BadLuefter_GetUpdate;
     
     $hash->{AttrList} = "Interval on_time verbose " . $readingFnAttributes;
@@ -151,6 +150,10 @@ sub BadLuefter_Define {
     $hash->{SwitchDevice} = $param[4];
 
     setInterval($hash, 60);  
+
+    # neuen Timer starten in einem konfigurierten Interval.
+    RemoveInternalTimer( $hash );
+    InternalTimer( gettimeofday() + getInterval($hash), "BadLuefter_GetUpdate", $hash );
     return ;
 }
 
@@ -345,37 +348,6 @@ sub BadLuefter_Attr ($$$$) {
     return;
 }
 
-sub BadLuefter_Notify($$)
-{
-  my ($own_hash, $dev_hash) = @_;
-  my $ownName = $own_hash->{NAME}; # own name / hash
-
-  return "" if(IsDisabled($ownName)); # Return without any further action if the module is disabled
-
-  my $devName = $dev_hash->{NAME}; # Device that created the events
-
-  my $events = deviceEvents($dev_hash,1);
-
-  return if( !$events );
-
-  Log3 $ownName,4 , "BadLuefter_Notify from $devName, events=$events";
-
-  foreach my $event (@{$events}) {
-    $event = "" if(!defined($event));
-
-    # Examples:
-    # $event = "readingname: value" 
-    # or
-    # $event = "INITIALIZED" (for $devName equal "global")
-    #
-    # processing $event with further code
-
-    if( ($devName eq "global") && ($event eq "INITIALIZED") ){
-        Log3 $ownName, 4, "BadLuefter_Notify called for global:INITIALIZED";
-        InternalTimer( gettimeofday() + getInterval($own_hash) , "BadLuefter_GetUpdate", $own_hash );
-    }
-  }
-}
 
 sub BadLuefter_State($$$$)
 {
